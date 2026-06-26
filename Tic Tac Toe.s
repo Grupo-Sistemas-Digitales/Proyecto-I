@@ -1,4 +1,11 @@
-li a0 LED_MATRIX_0_BASE
+.data 
+
+GANAX: .string "GANADOR: X\n"
+GANAO: .string "GANADOR: O\n"
+
+.text
+MAIN:
+li t0 LED_MATRIX_0_BASE
 li a1 LED_MATRIX_0_WIDTH
 li a2 LED_MATRIX_0_HEIGHT
 li a3 D_PAD_0_BASE
@@ -17,14 +24,18 @@ INITIALIZE:
     addi t4, zero, 1        #Contador para el D_PAD
     addi t5, zero, 1        #Contador para el switch
     #Variables
-    mv s4, a0    
+    mv s4, t0  
+    mv tp, zero  
     mv s10, zero
     mv s11, zero  
     addi s4, s4, 44  
     addi a5, zero, 17       #Iteracion de las lineas horizontales        
     addi a6, zero, 1        #True
-    mv s6, a0
-    
+    addi tp, zero, 2
+    mv s6, t0
+    sw s3, 0(s6)
+
+#SECCION 1: Se dibujan las lineas 
 marco_columnas:
     sw s2, 0(s4)
     addi t1, t1, -1
@@ -44,9 +55,10 @@ marco_filas:
     bnez t3, marco_filas
     addi t3, t3, 35
     addi s4, s4, 44
-    addi a5, zero, 10
+    addi a5, zero, 9
     j marco_columnas
-    
+
+#SECCION 2: control del juego con el D-PAD y switches
 Presionar_D_Pad:
     lw s5, 0(a3)
     beq s5, a6, BUTTON_UP
@@ -58,8 +70,10 @@ Presionar_D_Pad:
     beq s5, a6, BUTTON_RIGHT
     lw s5, 0(a4)
     beq s5, a6, COMPROBANTE_DE_MARCAS
+    beq s5, tp, GANA_X
     j Presionar_D_Pad
     
+#identica que boton se esta precionando 
 BUTTON_UP:
     addi s7, zero, 3
     bge s7, t4, LIMITE_ESPACIO
@@ -103,7 +117,8 @@ BUTTON_LEFT:
     addi s6, s6, -48
     sw s3, 0(s6)
     j LEFT_BUTTON_NOT_PRESSED
-
+    
+#Identifica cuando el usuario deja de precionar el D-PAD
 UP_BUTTON_NOT_PRESSED:
     lw s5, 0(a3)
     beq s5, zero, Presionar_D_Pad
@@ -124,18 +139,23 @@ RIGHT_BUTTON_NOT_PRESSED:
     beq s5, zero, Presionar_D_Pad
     beq s5, a6, RIGHT_BUTTON_NOT_PRESSED
 
+#Evita que el ususario intente salir de los 9 espacios
 LIMITE_ESPACIO:
     j Presionar_D_Pad
-  
+ 
+ 
+#SECCION 3: Controla el switch 0
 SWITCH_UP:
     bnez t5, START_DRAWING_X
     beqz t5, START_DRAWING_O
-
+    
+#identifica cuando el usuario desactiva el switch
 SWITCH_DOWN:
     lw s5, 0(a4)
     beq s5, zero, Presionar_D_Pad
     beq s5, a6, SWITCH_DOWN
 
+#SECCION 4: Dibuja las X y las O en el espacio asignado
 START_DRAWING_X:
     mv s9, s6
     mv s8, s6
@@ -181,7 +201,8 @@ DRAW_O_II:
     bnez t6, DRAW_O_II
     addi s9, s9, 552
     beqz t6, DRAW_O_I
-    
+
+#Comprueba que el espacio no este ocupado por una X u O antes de dibujar
 COMPROBANTE_DE_MARCAS:
     mv s8, s6
     addi s8, s8, 152
@@ -192,8 +213,10 @@ COMPROBANTE_DE_MARCAS:
     beq s5, s1, SWITCH_DOWN
     j SWITCH_UP
 
+
+#SECCION 5: Agrega la X u O a un regitra y comprueba si hay un ganador
 AGREGAR_X:
-    mv t2, a0
+    mv t2, t0
     beq t2, s6, Posicion_1_X
     addi t2, t2, 48
     beq t2, s6, Posicion_2_X
@@ -277,7 +300,7 @@ COMPROBAR_GANADOR_X:
     j SWITCH_DOWN
 
 AGREGAR_O:
-    mv t2, a0
+    mv t2, t0
     beq t2, s6, Posicion_1_O
     addi t2, t2, 48
     beq t2, s6, Posicion_2_O
@@ -359,13 +382,66 @@ COMPROBAR_GANADOR_O:
     beq t6, t1, GANA_O
     
     j SWITCH_DOWN
+ 
 
+#SECCION 6: Anuncia a el ganador, detiene el juego y prepara la limpieza
 GANA_X:
-    sw s1, 0(s6)
+    la a0, GANAX    #Anucia que gana X en la consola
+    li a7, 4          
+    ecall
+    mv s8, zero
+    mv s8, t0
+    addi s9, zero, 875
+    j SECOND_SWITCH_UP
     
 GANA_O:
-    sw s1, 0(s6)
+    la a0, GANAO    #Anucia que gana O en la consola
+    li a7, 4          
+    ecall
+    mv s8, zero
+    mv s8, t0
+    addi s9, zero, 875
+    j SECOND_SWITCH_UP
     
-     
-      
+#SECCION 7: Controla el egundo switch e inicia un nuevo juego
+SECOND_SWITCH_UP:
+    lw s5, 0(a4)
+    beq s5, tp, Limpiar_LEDS
+    j SECOND_SWITCH_UP
+
+Limpiar_LEDS:
+    sw s0, 0(s8)
+    addi s8, s8, 4
+    addi s9, s9, -1
+    beqz s9, Limpiar_REGISTROS
+    j Limpiar_LEDS
+
+Limpiar_REGISTROS:
+    mv t1, zero
+    mv t2, zero
+    mv t3, zero
+    mv t4, zero
+    mv t5, zero
+    mv t6, zero
+    mv a5, zero
+    mv a6, zero
+    mv a7, zero
+    mv s1, zero
+    mv s2, zero
+    mv s3, zero
+    mv s4, zero
+    mv s5, zero
+    mv s6, zero
+    mv s7, zero
+    mv s8, zero
+    mv s9, zero
+    mv s10, zero
+    mv s11, zero
+    j SECOND_SWITCH_DOWN
     
+SECOND_SWITCH_DOWN:
+    lw s5, 0(a4)
+    beq s5, zero, MAIN
+    j SECOND_SWITCH_DOWN
+
+#FIN (El juego inicia de nuevo)

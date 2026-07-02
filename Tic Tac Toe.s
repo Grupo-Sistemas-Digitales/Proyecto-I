@@ -5,11 +5,11 @@ GANAO: .string "GANADOR: O\n"
 
 .text
 MAIN:
-li t0 0xf0000014    #LED_MATRIX_0_BASE
-li a1 0x23          #LED_MATRIX_0_WIDTH
-li a2 0x19          #LED_MATRIX_0_HEIGHT
-li a3 0xf0000004    #D_PAD_0_BASE
-li a4 0xf0000000    #SWITCHES_0_BASE
+li t0 LED_MATRIX_0_BASE    #0xf0000004
+li a1 LED_MATRIX_0_WIDTH   #0x23
+li a2 LED_MATRIX_0_HEIGHT  #0x19
+li a3 D_PAD_0_BASE         #0xf0000db0
+li a4 SWITCHES_0_BASE      #0xf0000000 
 
 INITIALIZE:
     #Colores (Negro, Cian, Azul, Blanco)

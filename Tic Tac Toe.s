@@ -5,11 +5,11 @@ GANAO: .string "GANADOR: O\n"
 
 .text
 MAIN:
-li t0 LED_MATRIX_0_BASE
-li a1 LED_MATRIX_0_WIDTH
-li a2 LED_MATRIX_0_HEIGHT
-li a3 D_PAD_0_BASE
-li a4 SWITCHES_0_BASE
+li t0 0xf0000014    #LED_MATRIX_0_BASE
+li a1 0x23          #LED_MATRIX_0_WIDTH
+li a2 0x19          #LED_MATRIX_0_HEIGHT
+li a3 0xf0000004    #D_PAD_0_BASE
+li a4 0xf0000000    #SWITCHES_0_BASE
 
 INITIALIZE:
     #Colores (Negro, Cian, Azul, Blanco)
@@ -70,10 +70,10 @@ Presionar_D_Pad:
     beq s5, a6, BUTTON_RIGHT
     lw s5, 0(a4)
     beq s5, a6, COMPROBANTE_DE_MARCAS
-    beq s5, tp, GANA_X
+    beq s5, tp, Reiniciar_Juego
     j Presionar_D_Pad
     
-#identica que boton se esta precionando 
+#identica que boton se esta presionando 
 BUTTON_UP:
     addi s7, zero, 3
     bge s7, t4, LIMITE_ESPACIO
@@ -214,7 +214,7 @@ COMPROBANTE_DE_MARCAS:
     j SWITCH_UP
 
 
-#SECCION 5: Agrega la X u O a un regitra y comprueba si hay un ganador
+#SECCION 5: Agrega la X u O a un registro y comprueba si hay un ganador
 AGREGAR_X:
     mv t2, t0
     beq t2, s6, Posicion_1_X
@@ -389,21 +389,21 @@ GANA_X:
     la a0, GANAX    #Anucia que gana X en la consola
     li a7, 4          
     ecall
-    mv s8, zero
-    mv s8, t0
-    addi s9, zero, 875
-    j SECOND_SWITCH_UP
+    j Reiniciar_Juego
     
 GANA_O:
     la a0, GANAO    #Anucia que gana O en la consola
     li a7, 4          
     ecall
+    j Reiniciar_Juego
+    
+Reiniciar_Juego:
     mv s8, zero
     mv s8, t0
     addi s9, zero, 875
     j SECOND_SWITCH_UP
     
-#SECCION 7: Controla el egundo switch e inicia un nuevo juego
+#SECCION 7: Controla el segundo switch e inicia un nuevo juego
 SECOND_SWITCH_UP:
     lw s5, 0(a4)
     beq s5, tp, Limpiar_LEDS
